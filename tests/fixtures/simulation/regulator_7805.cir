@@ -1,0 +1,25 @@
+* Regulator 7805
+V_U1_IN N_U1_1 X_U1_in DC 0
+V_U1_GND 0 X_U1_gnd DC 0
+V_U1_OUT N_R1_1 X_U1_out DC 0
+V_U1_REF X_U1_ref X_U1_gnd DC 1.25
+R_U1_FB1 X_U1_out X_U1_fb 3750
+R_U1_FB2 X_U1_fb X_U1_gnd 1250
+E_U1_EA X_U1_ea X_U1_gnd X_U1_fb X_U1_ref 2000
+R_U1_EA X_U1_ea X_U1_bs 10000
+Q_U1_SH X_U1_b2 X_U1_bs X_U1_gnd Q_REG_NPN
+V_U1_B4 X_U1_in X_U1_b4 DC 1
+R_U1_E4 X_U1_in X_U1_e4 75
+Q_U1_DRV X_U1_b2 X_U1_b4 X_U1_e4 Q_REG_PNP
+Q_U1_D2 X_U1_in X_U1_b2 X_U1_b1 Q_REG_NPN
+Q_U1_D1 X_U1_in X_U1_b1 X_U1_e1 Q_REG_PWR
+R_U1_SC X_U1_e1 X_U1_out 0.3
+Q_U1_LIM X_U1_b2 X_U1_e1 X_U1_out Q_REG_NPN
+V1 N_U1_1 0 DC 8
+R1 N_R1_1 0 50
+.model Q_REG_NPN NPN(BF=150 IS=1e-14 VAF=100)
+.model Q_REG_PNP PNP(BF=100 IS=1e-14 VAF=80)
+.model Q_REG_PWR NPN(BF=50 IKF=3 IS=1e-12 RB=1 RE=0.02 VAF=100)
+.save all @r1[i]
+.dc V1 0 12 0.25
+.end

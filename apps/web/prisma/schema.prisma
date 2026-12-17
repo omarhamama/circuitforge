@@ -1,0 +1,312 @@
+// CircuitForge relational schema. UUID primary keys, foreign keys with
+// cascades, and indexes for the access patterns used by /api/v1.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrgRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum ProjectRole {
+  OWNER
+  EDITOR
+  VIEWER
+}
+
+enum ProjectVisibility {
+  PRIVATE
+  SHARED
+  PUBLIC
+}
+
+enum SimulationStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  TIMED_OUT
+}
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  lastLoginAt  DateTime?
+
+  sessions          Session[]
+  ownedProjects     Project[]            @relation("ProjectOwner")
+  projectMembers    ProjectMember[]
+  orgMemberships    OrganizationMember[]
+  versions          ProjectVersion[]
+  simulationJobs    SimulationJob[]
+  auditLogs         AuditLog[]
+  documentsUpdated  SchematicDocument[]
+  componentLibraries ComponentLibrary[]
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// SHA-256 of the random session token; the token itself only lives in the cookie.
+  tokenHash String   @unique
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  userAgent String?
+  ip        String?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Organization {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members   OrganizationMember[]
+  projects  Project[]
+  libraries ComponentLibrary[]
+}
+
+model OrganizationMember {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String       @db.Uuid
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           OrgRole      @default(MEMBER)
+  createdAt      DateTime     @default(now())
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+model Project {
+  id             String            @id @default(uuid()) @db.Uuid
+  name           String
+  description    String            @default("")
+  ownerId        String            @db.Uuid
+  owner          User              @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  organizationId String?           @db.Uuid
+  organization   Organization?     @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  visibility     ProjectVisibility @default(PRIVATE)
+  /// Small SVG preview generated server-side from the schematic.
+  thumbnailSvg   String?
+  archivedAt     DateTime?
+  lastOpenedAt   DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  members        ProjectMember[]
+  schematic      SchematicDocument?
+  pcb            PCBDesign?
+  versions       ProjectVersion[]
+  simulationJobs SimulationJob[]
+  assets         ProjectAsset[]
+
+  @@index([ownerId, archivedAt, updatedAt])
+  @@index([organizationId])
+  @@index([visibility])
+}
+
+model ProjectMember {
+  id        String      @id @default(uuid()) @db.Uuid
+  projectId String      @db.Uuid
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String      @db.Uuid
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      ProjectRole
+  createdAt DateTime    @default(now())
+
+  @@unique([projectId, userId])
+  @@index([userId])
+}
+
+/// Schematic sheets + simulation settings of the project document (JSON, versioned schema).
+model SchematicDocument {
+  id            String   @id @default(uuid()) @db.Uuid
+  projectId     String   @unique @db.Uuid
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  schemaVersion Int
+  data          Json
+  /// Monotonic revision used for optimistic concurrency on save.
+  revision      Int      @default(1)
+  updatedById   String?  @db.Uuid
+  updatedBy     User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedAt     DateTime @updatedAt
+}
+
+/// PCB layout (Phase 5). Stored separately so large boards don't bloat schematic saves.
+model PCBDesign {
+  id            String   @id @default(uuid()) @db.Uuid
+  projectId     String   @unique @db.Uuid
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  schemaVersion Int
+  data          Json
+  revision      Int      @default(1)
+  updatedAt     DateTime @updatedAt
+}
+
+model ProjectVersion {
+  id            String   @id @default(uuid()) @db.Uuid
+  projectId     String   @db.Uuid
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  number        Int
+  message       String   @default("")
+  schemaVersion Int
+  /// Full project document snapshot.
+  data          Json
+  documentRevision Int
+  createdById   String?  @db.Uuid
+  createdBy     User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+
+  @@unique([projectId, number])
+  @@index([projectId, createdAt])
+}
+
+model ComponentLibrary {
+  id             String        @id @default(uuid()) @db.Uuid
+  name           String
+  ownerId        String?       @db.Uuid
+  owner          User?         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  organizationId String?       @db.Uuid
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  components ComponentDefinition[]
+
+  @@index([ownerId])
+  @@index([organizationId])
+}
+
+/// User-defined components (custom component editor, planned). Built-ins live in @circuitforge/component-library.
+model ComponentDefinition {
+  id           String           @id @default(uuid()) @db.Uuid
+  libraryId    String           @db.Uuid
+  library      ComponentLibrary @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  key          String
+  name         String
+  category     String
+  description  String           @default("")
+  referencePrefix String
+  parameters   Json
+  simulation   Json?
+  manufacturer String?
+  partNumber   String?
+  datasheetUrl String?
+  modelLicense String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  symbols    ComponentSymbol[]
+  footprints ComponentFootprint[]
+
+  @@unique([libraryId, key])
+}
+
+model ComponentSymbol {
+  id           String              @id @default(uuid()) @db.Uuid
+  definitionId String              @db.Uuid
+  definition   ComponentDefinition @relation(fields: [definitionId], references: [id], onDelete: Cascade)
+  name         String
+  geometry     Json
+  pins         Json
+  createdAt    DateTime            @default(now())
+
+  @@index([definitionId])
+}
+
+model ComponentFootprint {
+  id           String              @id @default(uuid()) @db.Uuid
+  definitionId String              @db.Uuid
+  definition   ComponentDefinition @relation(fields: [definitionId], references: [id], onDelete: Cascade)
+  name         String
+  geometry     Json
+  createdAt    DateTime            @default(now())
+
+  @@index([definitionId])
+}
+
+model SimulationJob {
+  id               String           @id @default(uuid()) @db.Uuid
+  projectId        String           @db.Uuid
+  project          Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId           String?          @db.Uuid
+  user             User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  status           SimulationStatus @default(QUEUED)
+  analysis         String
+  /// Job id inside the simulation service.
+  engineJobId      String?
+  ir               Json
+  /// Mapping from vectors back to nets/pins/probes (SimulationBindings).
+  bindings         Json
+  netlist          String
+  log              String?
+  error            Json?
+  documentRevision Int?
+  createdAt        DateTime         @default(now())
+  startedAt        DateTime?
+  finishedAt       DateTime?
+
+  result SimulationResult?
+
+  @@index([projectId, createdAt])
+  @@index([status])
+}
+
+model SimulationResult {
+  id        String        @id @default(uuid()) @db.Uuid
+  jobId     String        @unique @db.Uuid
+  job       SimulationJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  /// Inline payload for small results; large results go to object storage (storageKey).
+  payload   Json?
+  storageKey String?
+  sizeBytes Int
+  createdAt DateTime      @default(now())
+}
+
+model ProjectAsset {
+  id          String   @id @default(uuid()) @db.Uuid
+  projectId   String   @db.Uuid
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  kind        String
+  storageKey  String
+  contentType String
+  sizeBytes   Int
+  createdAt   DateTime @default(now())
+
+  @@index([projectId])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String?  @db.Uuid
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String
+  targetType String?
+  targetId   String?
+  metadata   Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([targetType, targetId])
+}

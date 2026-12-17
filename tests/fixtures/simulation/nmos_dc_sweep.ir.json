@@ -1,0 +1,18 @@
+{
+  "irVersion": 1,
+  "title": "NMOS DC sweep",
+  "elements": [
+    {"kind": "V", "name": "V1", "nodes": ["N_Q1_1", "0"], "dc": 5},
+    {"kind": "V", "name": "V2", "nodes": ["N_Q1_2", "0"], "dc": 3},
+    {"kind": "V", "name": "V_Q1_D", "nodes": ["N_Q1_1", "X_Q1_d"], "dc": 0},
+    {"kind": "V", "name": "V_Q1_S", "nodes": ["0", "X_Q1_s"], "dc": 0},
+    {"kind": "M", "name": "M_Q1", "nodes": ["X_Q1_d", "N_Q1_2", "X_Q1_s", "X_Q1_s"], "model": "MN_Q1"}
+  ],
+  "models": [
+    {"name": "MN_Q1", "type": "NMOS", "params": {"VTO": 2, "KP": 0.1, "LAMBDA": 0.01, "IS": 1e-14, "CGSO": 1.6e-7, "CGDO": 4e-8, "CBD": 4e-11}}
+  ],
+  "analysis": {"type": "dc", "source": "V2", "start": 0, "stop": 5, "step": 0.25},
+  "saves": [
+    {"device": "M_Q1", "quantity": "ig"}
+  ]
+}

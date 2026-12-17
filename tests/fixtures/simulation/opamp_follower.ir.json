@@ -1,0 +1,39 @@
+{
+  "irVersion": 1,
+  "title": "Op-amp voltage follower",
+  "elements": [
+    {"kind": "V", "name": "V_U1_VP", "nodes": ["N_U1_V_P", "X_U1_vp"], "dc": 0},
+    {"kind": "V", "name": "V_U1_VN", "nodes": ["0", "X_U1_vn"], "dc": 0},
+    {"kind": "R", "name": "R_U1_IN", "nodes": ["N_U1_IN_P", "N_U1_OUT"], "resistance": 10000000},
+    {"kind": "E", "name": "E_U1_MID", "nodes": ["X_U1_mid", "X_U1_vn", "X_U1_vp", "X_U1_vn"], "gain": 0.5},
+    {"kind": "E", "name": "E_U1_A", "nodes": ["X_U1_a", "X_U1_mid", "N_U1_IN_P", "N_U1_OUT"], "gain": 100000},
+    {"kind": "R", "name": "R_U1_P", "nodes": ["X_U1_a", "X_U1_p"], "resistance": 1000000},
+    {"kind": "C", "name": "C_U1_P", "nodes": ["X_U1_p", "X_U1_mid"], "capacitance": 1.5915494309189534e-8},
+    {"kind": "E", "name": "E_U1_HI", "nodes": ["X_U1_hi", "X_U1_mid", "X_U1_vp", "X_U1_mid"], "gain": 1},
+    {"kind": "V", "name": "V_U1_HI", "nodes": ["X_U1_hi", "X_U1_ch"], "dc": 1.5},
+    {"kind": "D", "name": "D_U1_HI", "nodes": ["X_U1_p", "X_U1_ch"], "model": "D_OPAMP_CLAMP"},
+    {"kind": "E", "name": "E_U1_LO", "nodes": ["X_U1_lo", "X_U1_mid", "X_U1_vn", "X_U1_mid"], "gain": 1},
+    {"kind": "V", "name": "V_U1_LO", "nodes": ["X_U1_cl", "X_U1_lo"], "dc": 1.5},
+    {"kind": "D", "name": "D_U1_LO", "nodes": ["X_U1_cl", "X_U1_p"], "model": "D_OPAMP_CLAMP"},
+    {"kind": "E", "name": "E_U1_SRC", "nodes": ["X_U1_s1", "X_U1_vp", "X_U1_p", "X_U1_vp"], "gain": 1},
+    {"kind": "V", "name": "V_U1_SRC", "nodes": ["X_U1_s2", "X_U1_s1"], "dc": 0.655},
+    {"kind": "D", "name": "D_U1_SRC", "nodes": ["X_U1_s2", "X_U1_o"], "model": "D_OPAMP_OUT"},
+    {"kind": "E", "name": "E_U1_SNK", "nodes": ["X_U1_k1", "X_U1_vn", "X_U1_p", "X_U1_vn"], "gain": 1},
+    {"kind": "V", "name": "V_U1_SNK", "nodes": ["X_U1_k1", "X_U1_k2"], "dc": 0.655},
+    {"kind": "D", "name": "D_U1_SNK", "nodes": ["X_U1_o", "X_U1_k2"], "model": "D_OPAMP_OUT"},
+    {"kind": "R", "name": "R_U1_OUT", "nodes": ["X_U1_o", "N_U1_OUT"], "resistance": 75},
+    {"kind": "V", "name": "V1", "nodes": ["N_U1_IN_P", "0"], "dc": 2.5},
+    {"kind": "V", "name": "V2", "nodes": ["N_U1_V_P", "0"], "dc": 5},
+    {"kind": "R", "name": "R1", "nodes": ["N_U1_OUT", "0"], "resistance": 10000}
+  ],
+  "models": [
+    {"name": "D_OPAMP_CLAMP", "type": "D", "params": {"IS": 1e-15, "N": 0.01}},
+    {"name": "D_OPAMP_OUT", "type": "D", "params": {"IS": 1e-14, "N": 1}}
+  ],
+  "analysis": {"type": "dc", "source": "V1", "start": 0, "stop": 5, "step": 0.25},
+  "saves": [
+    {"device": "R_U1_IN", "quantity": "i"},
+    {"device": "R_U1_OUT", "quantity": "i"},
+    {"device": "R1", "quantity": "i"}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "irVersion": 1,
+  "title": "PMOS DC sweep",
+  "elements": [
+    {"kind": "V", "name": "V1", "nodes": ["0", "N_Q1_1"], "dc": 5},
+    {"kind": "V", "name": "V2", "nodes": ["0", "N_Q1_2"], "dc": 3},
+    {"kind": "V", "name": "V_Q1_D", "nodes": ["N_Q1_1", "X_Q1_d"], "dc": 0},
+    {"kind": "V", "name": "V_Q1_S", "nodes": ["0", "X_Q1_s"], "dc": 0},
+    {"kind": "M", "name": "M_Q1", "nodes": ["X_Q1_d", "N_Q1_2", "X_Q1_s", "X_Q1_s"], "model": "MP_Q1"}
+  ],
+  "models": [
+    {"name": "MP_Q1", "type": "PMOS", "params": {"VTO": -1.7, "KP": 0.05, "LAMBDA": 0.01, "IS": 1e-14, "CGSO": 2e-7, "CGDO": 5e-8, "CBD": 3e-11}}
+  ],
+  "analysis": {"type": "dc", "source": "V2", "start": 0, "stop": 5, "step": 0.25},
+  "saves": [
+    {"device": "M_Q1", "quantity": "ig"}
+  ]
+}

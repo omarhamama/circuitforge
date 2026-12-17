@@ -1,0 +1,8 @@
+* RC charging, tau 1 ms
+V1 N_IN 0 DC 5
+R1 N_IN N_OUT 1000
+C1 N_OUT 0 1e-6 ic=0
+.options interp
+.save all @r1[i] @c1[i]
+.tran 1e-5 0.005 0 1e-5 uic
+.end

@@ -1,0 +1,6 @@
+* 5V source across 1k resistor
+V1 N_R1_1 0 DC 5
+R1 N_R1_1 0 1000
+.save all @r1[i] @r1[p] @v1[p]
+.op
+.end

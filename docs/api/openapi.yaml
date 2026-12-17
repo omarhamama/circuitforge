@@ -1,0 +1,446 @@
+openapi: 3.1.0
+info:
+  title: CircuitForge Application API
+  version: 1.0.0
+  description: |
+    Application API served by apps/web under /api/v1. Session-cookie auth.
+    Mutating requests must be same-origin. Errors use the envelope in
+    components/schemas/Error.
+servers:
+  - url: /api/v1
+security:
+  - session: []
+tags:
+  - name: auth
+  - name: projects
+  - name: components
+  - name: simulation
+paths:
+  /health:
+    get:
+      security: []
+      summary: Service health
+      responses:
+        '200': { description: Health, content: { application/json: { schema: { type: object } } } }
+  /auth/register:
+    post:
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, name, password]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                name: { type: string, minLength: 1, maxLength: 80 }
+                password: { type: string, minLength: 10, maxLength: 200 }
+      responses:
+        '201': { $ref: '#/components/responses/User' }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/login:
+    post:
+      tags: [auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/User' }
+        '401': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/logout:
+    post:
+      tags: [auth]
+      responses:
+        '200': { description: Signed out }
+  /auth/me:
+    get:
+      tags: [auth]
+      responses:
+        '200': { $ref: '#/components/responses/User' }
+        '401': { $ref: '#/components/responses/Error' }
+  /projects:
+    get:
+      tags: [projects]
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: archived, in: query, schema: { type: boolean } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: Projects you own or are a member of
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  projects: { type: array, items: { $ref: '#/components/schemas/Project' } }
+        '401': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [projects]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 120 }
+                description: { type: string, maxLength: 2000 }
+                template: { type: string, enum: [blank, dc-resistor, rc-charging, voltage-divider, led-current] }
+      responses:
+        '201': { $ref: '#/components/responses/ProjectResponse' }
+  /projects/import:
+    post:
+      tags: [projects]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [document]
+              properties:
+                name: { type: string }
+                document: { $ref: '#/components/schemas/ProjectDocument' }
+      responses:
+        '201': { $ref: '#/components/responses/ProjectResponse' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{id}:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    get:
+      tags: [projects]
+      security: [{ session: [] }, {}]
+      responses:
+        '200': { $ref: '#/components/responses/ProjectResponse' }
+        '404': { $ref: '#/components/responses/Error' }
+    patch:
+      tags: [projects]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                description: { type: string }
+                archived: { type: boolean }
+                visibility: { type: string, enum: [PRIVATE, SHARED, PUBLIC] }
+      responses:
+        '200': { $ref: '#/components/responses/ProjectResponse' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [projects]
+      responses:
+        '200': { description: Deleted }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /projects/{id}/document:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    get:
+      tags: [projects]
+      security: [{ session: [] }, {}]
+      responses:
+        '200':
+          description: Current document
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  document: { $ref: '#/components/schemas/ProjectDocument' }
+                  revision: { type: integer }
+                  access: { type: string, enum: [owner, editor, viewer, public] }
+    put:
+      tags: [projects]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [baseRevision, document]
+              properties:
+                baseRevision: { type: integer }
+                document: { $ref: '#/components/schemas/ProjectDocument' }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { type: object, properties: { revision: { type: integer } } } } } }
+        '409': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{id}/duplicate:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    post:
+      tags: [projects]
+      responses:
+        '201': { $ref: '#/components/responses/ProjectResponse' }
+  /projects/{id}/versions:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    get:
+      tags: [projects]
+      responses:
+        '200': { description: Revisions, content: { application/json: { schema: { type: object } } } }
+    post:
+      tags: [projects]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { message: { type: string, maxLength: 500 } } }
+      responses:
+        '201': { description: Revision created }
+  /projects/{id}/versions/{versionId}:
+    parameters:
+      - { $ref: '#/components/parameters/ProjectId' }
+      - { name: versionId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [projects]
+      responses:
+        '200': { description: Revision document }
+  /projects/{id}/validate:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    post:
+      tags: [projects]
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, properties: { document: { $ref: '#/components/schemas/ProjectDocument' } } }
+      responses:
+        '200':
+          description: Nets, ERC diagnostics and simulation readiness
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  nets: { type: array, items: { type: object } }
+                  erc: { type: array, items: { $ref: '#/components/schemas/Diagnostic' } }
+                  simulation:
+                    type: object
+                    properties:
+                      ready: { type: boolean }
+                      diagnostics: { type: array, items: { $ref: '#/components/schemas/Diagnostic' } }
+  /projects/{id}/export:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    post:
+      tags: [projects]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [format]
+              properties:
+                format: { type: string, enum: [json, spice, bom, svg] }
+                sheetId: { type: string }
+                document: { $ref: '#/components/schemas/ProjectDocument' }
+      responses:
+        '200': { description: File download (Content-Disposition attachment) }
+        '422': { $ref: '#/components/responses/Error' }
+  /projects/{id}/thumbnail:
+    parameters: [{ $ref: '#/components/parameters/ProjectId' }]
+    get:
+      tags: [projects]
+      responses:
+        '200': { description: SVG, content: { image/svg+xml: {} } }
+  /components:
+    get:
+      tags: [components]
+      security: []
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: category, in: query, schema: { type: string, enum: [passive, sources, semiconductors, control, power-symbols] } }
+        - { name: offset, in: query, schema: { type: integer } }
+        - { name: limit, in: query, schema: { type: integer, maximum: 200 } }
+      responses:
+        '200': { description: Paginated catalog }
+  /components/{id}:
+    get:
+      tags: [components]
+      security: []
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses:
+        '200': { description: Component definition }
+        '404': { $ref: '#/components/responses/Error' }
+  /templates:
+    get:
+      tags: [projects]
+      security: []
+      responses:
+        '200': { description: Example project templates }
+  /simulation/jobs:
+    post:
+      tags: [simulation]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [projectId, document]
+              properties:
+                projectId: { type: string, format: uuid }
+                document: { $ref: '#/components/schemas/ProjectDocument' }
+                documentRevision: { type: integer }
+      responses:
+        '201': { $ref: '#/components/responses/JobResponse' }
+        '422':
+          description: CIRCUIT_INVALID (details = Diagnostic[]) or VALIDATION_ERROR
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        '429': { $ref: '#/components/responses/Error' }
+    get:
+      tags: [simulation]
+      parameters:
+        - { name: projectId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { type: string, enum: [succeeded] } }
+        - { name: limit, in: query, schema: { type: integer, maximum: 50 } }
+      responses:
+        '200': { description: Recent jobs }
+  /simulation/jobs/{id}:
+    parameters: [{ $ref: '#/components/parameters/JobId' }]
+    get:
+      tags: [simulation]
+      responses:
+        '200': { $ref: '#/components/responses/JobResponse' }
+        '404': { $ref: '#/components/responses/Error' }
+  /simulation/jobs/{id}/cancel:
+    parameters: [{ $ref: '#/components/parameters/JobId' }]
+    post:
+      tags: [simulation]
+      responses:
+        '200': { $ref: '#/components/responses/JobResponse' }
+  /simulation/jobs/{id}/results:
+    parameters: [{ $ref: '#/components/parameters/JobId' }]
+    get:
+      tags: [simulation]
+      responses:
+        '200':
+          description: Result payload and bindings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job: { $ref: '#/components/schemas/Job' }
+                  payload: { $ref: '#/components/schemas/SimulationResultPayload' }
+                  bindings: { type: object, description: SimulationBindings (vector → net/pin/probe mapping) }
+        '409': { $ref: '#/components/responses/Error' }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: cf_session }
+  parameters:
+    ProjectId: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    JobId: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  responses:
+    Error:
+      description: Error
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    User:
+      description: Current user
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              user: { type: object, properties: { id: { type: string }, email: { type: string }, name: { type: string } } }
+    ProjectResponse:
+      description: Project
+      content: { application/json: { schema: { type: object, properties: { project: { $ref: '#/components/schemas/Project' } } } } }
+    JobResponse:
+      description: Simulation job
+      content: { application/json: { schema: { type: object, properties: { job: { $ref: '#/components/schemas/Job' } } } } }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: {}
+    Project:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        visibility: { type: string, enum: [PRIVATE, SHARED, PUBLIC] }
+        archived: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        lastOpenedAt: { type: [string, 'null'], format: date-time }
+        hasThumbnail: { type: boolean }
+        access: { type: string, enum: [owner, editor, viewer, public] }
+    ProjectDocument:
+      type: object
+      description: Versioned CircuitForge document (packages/core-model/src/document.ts, schemaVersion 1)
+      required: [format, schemaVersion, meta, settings, schematic, simulation, pcb]
+      properties:
+        format: { const: circuitforge.project }
+        schemaVersion: { type: integer }
+        meta: { type: object }
+        settings: { type: object }
+        schematic: { type: object }
+        simulation: { type: object }
+        pcb: { type: 'null' }
+    Diagnostic:
+      type: object
+      properties:
+        id: { type: string }
+        severity: { type: string, enum: [error, warning, info] }
+        code: { type: string }
+        message: { type: string }
+        sheetId: { type: string }
+        componentIds: { type: array, items: { type: string } }
+        wireIds: { type: array, items: { type: string } }
+        netId: { type: string }
+    Job:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        projectId: { type: string, format: uuid }
+        status: { type: string, enum: [queued, running, succeeded, failed, cancelled, timed_out] }
+        analysis: { type: string, enum: [op, dc, tran] }
+        netlist: { type: string }
+        log: { type: string }
+        error: { type: [object, 'null'], properties: { code: { type: string }, message: { type: string }, detail: { type: string } } }
+        createdAt: { type: string, format: date-time }
+        startedAt: { type: [string, 'null'], format: date-time }
+        finishedAt: { type: [string, 'null'], format: date-time }
+    SimulationResultPayload:
+      type: object
+      properties:
+        analysis: { type: string, enum: [op, dc, tran] }
+        plotName: { type: string }
+        pointCount: { type: integer }
+        independentVector: { type: [string, 'null'] }
+        vectors:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              kind: { type: string, enum: [time, sweep, voltage, current, power, other] }
+              unit: { type: string }
+              values: { type: array, items: { type: number } }
+        engine: { type: object, properties: { name: { const: ngspice }, version: { type: string } } }
+        warnings: { type: array, items: { type: string } }

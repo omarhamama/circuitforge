@@ -1,0 +1,8 @@
+* LED sweep
+V1 N_A 0 DC 0
+R1 N_A N_D1_1 220
+D1 N_D1_1 0 D_LED_RED
+.model D_LED_RED D(IS=2.2e-18 N=2 RS=2)
+.save all @r1[i] @d1[id]
+.dc V1 0 5 0.05
+.end

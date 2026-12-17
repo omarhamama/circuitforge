@@ -1,0 +1,7 @@
+* Voltage divider
+V1 N_IN 0 DC 10
+R1 N_IN N_MID 10000
+R2 N_MID 0 10000
+.save all @r1[i] @r2[i]
+.op
+.end

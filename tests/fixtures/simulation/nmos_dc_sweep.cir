@@ -1,0 +1,10 @@
+* NMOS DC sweep
+V1 N_Q1_1 0 DC 5
+V2 N_Q1_2 0 DC 3
+V_Q1_D N_Q1_1 X_Q1_d DC 0
+V_Q1_S 0 X_Q1_s DC 0
+M_Q1 X_Q1_d N_Q1_2 X_Q1_s X_Q1_s MN_Q1
+.model MN_Q1 NMOS(CBD=4e-11 CGDO=4e-8 CGSO=1.6e-7 IS=1e-14 KP=0.1 LAMBDA=0.01 VTO=2)
+.save all @m_q1[ig]
+.dc V2 0 5 0.25
+.end

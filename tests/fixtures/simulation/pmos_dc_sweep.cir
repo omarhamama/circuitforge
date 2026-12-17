@@ -1,0 +1,10 @@
+* PMOS DC sweep
+V1 0 N_Q1_1 DC 5
+V2 0 N_Q1_2 DC 3
+V_Q1_D N_Q1_1 X_Q1_d DC 0
+V_Q1_S 0 X_Q1_s DC 0
+M_Q1 X_Q1_d N_Q1_2 X_Q1_s X_Q1_s MP_Q1
+.model MP_Q1 PMOS(CBD=3e-11 CGDO=5e-8 CGSO=2e-7 IS=1e-14 KP=0.05 LAMBDA=0.01 VTO=-1.7)
+.save all @m_q1[ig]
+.dc V2 0 5 0.25
+.end

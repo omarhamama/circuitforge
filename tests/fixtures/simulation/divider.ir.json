@@ -1,0 +1,15 @@
+{
+  "irVersion": 1,
+  "title": "Voltage divider",
+  "elements": [
+    { "kind": "V", "name": "V1", "nodes": ["N_IN", "0"], "dc": 10 },
+    { "kind": "R", "name": "R1", "nodes": ["N_IN", "N_MID"], "resistance": 10000 },
+    { "kind": "R", "name": "R2", "nodes": ["N_MID", "0"], "resistance": 10000 }
+  ],
+  "models": [],
+  "analysis": { "type": "op" },
+  "saves": [
+    { "device": "R1", "quantity": "i" },
+    { "device": "R2", "quantity": "i" }
+  ]
+}

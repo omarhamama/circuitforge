@@ -1,0 +1,29 @@
+* Op-amp voltage follower
+V_U1_VP N_U1_V_P X_U1_vp DC 0
+V_U1_VN 0 X_U1_vn DC 0
+R_U1_IN N_U1_IN_P N_U1_OUT 10000000
+E_U1_MID X_U1_mid X_U1_vn X_U1_vp X_U1_vn 0.5
+E_U1_A X_U1_a X_U1_mid N_U1_IN_P N_U1_OUT 100000
+R_U1_P X_U1_a X_U1_p 1000000
+C_U1_P X_U1_p X_U1_mid 1.5915494309189534e-8
+E_U1_HI X_U1_hi X_U1_mid X_U1_vp X_U1_mid 1
+V_U1_HI X_U1_hi X_U1_ch DC 1.5
+D_U1_HI X_U1_p X_U1_ch D_OPAMP_CLAMP
+E_U1_LO X_U1_lo X_U1_mid X_U1_vn X_U1_mid 1
+V_U1_LO X_U1_cl X_U1_lo DC 1.5
+D_U1_LO X_U1_cl X_U1_p D_OPAMP_CLAMP
+E_U1_SRC X_U1_s1 X_U1_vp X_U1_p X_U1_vp 1
+V_U1_SRC X_U1_s2 X_U1_s1 DC 0.655
+D_U1_SRC X_U1_s2 X_U1_o D_OPAMP_OUT
+E_U1_SNK X_U1_k1 X_U1_vn X_U1_p X_U1_vn 1
+V_U1_SNK X_U1_k1 X_U1_k2 DC 0.655
+D_U1_SNK X_U1_o X_U1_k2 D_OPAMP_OUT
+R_U1_OUT X_U1_o N_U1_OUT 75
+V1 N_U1_IN_P 0 DC 2.5
+V2 N_U1_V_P 0 DC 5
+R1 N_U1_OUT 0 10000
+.model D_OPAMP_CLAMP D(IS=1e-15 N=0.01)
+.model D_OPAMP_OUT D(IS=1e-14 N=1)
+.save all @r_u1_in[i] @r_u1_out[i] @r1[i]
+.dc V1 0 5 0.25
+.end

@@ -1,0 +1,13 @@
+* Format coverage
+V1 N_1 0 DC 0 AC 1 0 SIN(0 1 1000 0 0 0)
+I1 0 N_2 DC 0.001 PULSE(0 0.001 0.0001 1e-6 1e-6 0.0005 0.001)
+L1 N_1 N_2 0.01 ic=0
+R1 N_2 0 1000
+Q1 N_3 N_2 0 Q_NPN_GENERIC
+R2 N_1 N_3 4700
+C1 N_3 0 1e-9
+.model Q_NPN_GENERIC NPN(BF=200 IS=1e-14 VAF=100)
+.options interp
+.save all @q1[ic] @q1[ib] @l1[i]
+.tran 1e-5 0.002
+.end

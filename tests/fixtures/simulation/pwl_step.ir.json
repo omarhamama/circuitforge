@@ -1,0 +1,12 @@
+{
+  "irVersion": 1,
+  "title": "PWL pulses into 1k",
+  "elements": [
+    { "kind": "V", "name": "V1", "nodes": ["N_IN", "0"], "dc": 0,
+      "waveform": { "type": "pwl", "points": [0, 0, 0.001, 0, 0.001000001, 5, 0.0015, 5, 0.001500001, 0, 0.002, 0, 0.002000001, 5, 0.0025, 5, 0.002500001, 0, 0.003, 0] } },
+    { "kind": "R", "name": "R1", "nodes": ["N_IN", "0"], "resistance": 1000 }
+  ],
+  "models": [],
+  "analysis": { "type": "tran", "tstep": 1e-5, "tstop": 0.003 },
+  "saves": [{ "device": "R1", "quantity": "i" }]
+}

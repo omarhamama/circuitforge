@@ -1,0 +1,36 @@
+{
+  "name": "circuitforge",
+  "version": "0.1.0",
+  "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "description": "CircuitForge — browser-based electronics design and simulation platform",
+  "type": "module",
+  "packageManager": "pnpm@9.12.0",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @circuitforge/web dev",
+    "build": "pnpm --filter @circuitforge/web build",
+    "start": "pnpm --filter @circuitforge/web start",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:sim": "cd services/simulation && uv run pytest -q",
+    "test:e2e": "playwright test",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "db:start": "bash infra/scripts/dev-postgres.sh start",
+    "db:stop": "bash infra/scripts/dev-postgres.sh stop",
+    "db:migrate": "pnpm --filter @circuitforge/web db:migrate",
+    "db:seed": "pnpm --filter @circuitforge/web db:seed",
+    "sim:dev": "cd services/simulation && uv run uvicorn app.main:app --host 127.0.0.1 --port 8100 --reload",
+    "footprints:kicad": "pnpm --filter @circuitforge/web footprints:kicad",
+    "symbols:kicad": "pnpm --filter @circuitforge/web symbols:kicad",
+    "models3d:kicad": "pnpm --filter @circuitforge/web models3d:kicad"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "@types/node": "^24.0.0",
+    "typescript": "5.9.3",
+    "vitest": "5.0.5"
+  }
+}

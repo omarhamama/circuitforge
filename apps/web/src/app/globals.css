@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-panel-3: var(--panel-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-info: var(--info);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-inter), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, var(--font-arabic), monospace;
+}
+
+:root {
+  --bg: #f4f5f7;
+  --panel: #ffffff;
+  --panel-2: #f7f8fa;
+  --panel-3: #eceef2;
+  --border: #e1e4ea;
+  --border-strong: #c9ced8;
+  --fg: #111827;
+  --fg-muted: #4b5563;
+  --fg-subtle: #8a93a2;
+  --accent: #e8650f;
+  --accent-hover: #d15a0b;
+  --accent-fg: #ffffff;
+  --accent-soft: #fdebdc;
+  --danger: #dc2626;
+  --danger-soft: #fde8e8;
+  --warning: #b45309;
+  --warning-soft: #fef3c7;
+  --success: #047857;
+  --success-soft: #d9f5ea;
+  --info: #2563eb;
+  --ring: #e8650f;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0a0d12;
+  --panel: #10141b;
+  --panel-2: #151a22;
+  --panel-3: #1c222c;
+  --border: #222a35;
+  --border-strong: #2f3946;
+  --fg: #e6eaf0;
+  --fg-muted: #9aa5b4;
+  --fg-subtle: #6b7685;
+  --accent: #ff8a3d;
+  --accent-hover: #ff9d5c;
+  --accent-fg: #1a0d03;
+  --accent-soft: #33200f;
+  --danger: #f87171;
+  --danger-soft: #3a1717;
+  --warning: #fbbf24;
+  --warning-soft: #33280d;
+  --success: #34d399;
+  --success-soft: #0f2e23;
+  --info: #60a5fa;
+  --ring: #ff8a3d;
+  color-scheme: dark;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  border-color: var(--border);
+}
+
+/* Arabic letters join: letter spacing (tracking-* utilities) would break the words apart. */
+:lang(ar) * {
+  letter-spacing: normal;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* Thin, unobtrusive scrollbars for dense panels */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+[data-separator] {
+  background: var(--border);
+  transition: background 120ms;
+}
+[data-separator]:hover,
+[data-separator][data-separator-state="drag"] {
+  background: var(--accent);
+}

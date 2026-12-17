@@ -1,0 +1,15 @@
+{
+  "irVersion": 1,
+  "title": "RC charging, tau 1 ms",
+  "elements": [
+    { "kind": "V", "name": "V1", "nodes": ["N_IN", "0"], "dc": 5 },
+    { "kind": "R", "name": "R1", "nodes": ["N_IN", "N_OUT"], "resistance": 1000 },
+    { "kind": "C", "name": "C1", "nodes": ["N_OUT", "0"], "capacitance": 1e-6, "ic": 0 }
+  ],
+  "models": [],
+  "analysis": { "type": "tran", "tstep": 1e-5, "tstop": 0.005, "tstart": 0, "tmax": 1e-5, "uic": true },
+  "saves": [
+    { "device": "R1", "quantity": "i" },
+    { "device": "C1", "quantity": "i" }
+  ]
+}

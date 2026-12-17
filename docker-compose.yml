@@ -1,0 +1,85 @@
+# Full CircuitForge stack. Requires a .env next to this file with at least:
+#   POSTGRES_PASSWORD=...           SIMULATION_SERVICE_TOKEN=...   (32+ random bytes)
+#   APP_ORIGIN=http://localhost:8080
+# Start:  docker compose up --build      →  http://localhost:8080
+name: circuitforge
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: circuitforge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: circuitforge
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U circuitforge"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # Provisioned for the shared rate limiter, job queue and collaboration (roadmap).
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks: [backend]
+    restart: unless-stopped
+
+  simulation:
+    build: { context: services/simulation }
+    environment:
+      SIMULATION_SERVICE_TOKEN: ${SIMULATION_SERVICE_TOKEN:?set SIMULATION_SERVICE_TOKEN}
+      SIM_MAX_CONCURRENCY: "2"
+    networks: [simnet]          # internal-only network: no internet access for ngspice jobs or firmware builds
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=512m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    pids_limit: 256
+    restart: unless-stopped
+
+  migrate:
+    build: { context: ., dockerfile: infra/docker/web.Dockerfile, target: migrate }
+    environment:
+      DATABASE_URL: postgresql://circuitforge:${POSTGRES_PASSWORD}@postgres:5432/circuitforge
+    networks: [backend]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  web:
+    build: { context: ., dockerfile: infra/docker/web.Dockerfile, target: runtime }
+    environment:
+      DATABASE_URL: postgresql://circuitforge:${POSTGRES_PASSWORD}@postgres:5432/circuitforge
+      SIMULATION_SERVICE_URL: http://simulation:8100
+      SIMULATION_SERVICE_TOKEN: ${SIMULATION_SERVICE_TOKEN}
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:8080}
+      TRUST_PROXY: "1"
+    networks: [frontend, backend, simnet]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      simulation: { condition: service_started }
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27-alpine
+    volumes: ["./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro"]
+    ports: ["8080:80"]
+    networks: [frontend]
+    depends_on: [web]
+    restart: unless-stopped
+
+networks:
+  frontend: {}
+  backend: {}
+  simnet: { internal: true }
+
+volumes:
+  pgdata: {}

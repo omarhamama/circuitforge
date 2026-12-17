@@ -1,0 +1,24 @@
+{
+  "irVersion": 1,
+  "title": "Format coverage",
+  "elements": [
+    { "kind": "V", "name": "V1", "nodes": ["N_1", "0"], "dc": 0, "ac": { "magnitude": 1, "phase": 0 },
+      "waveform": { "type": "sin", "vo": 0, "va": 1, "freq": 1000, "td": 0, "theta": 0, "phase": 0 } },
+    { "kind": "I", "name": "I1", "nodes": ["0", "N_2"], "dc": 0.001,
+      "waveform": { "type": "pulse", "v1": 0, "v2": 0.001, "td": 0.0001, "tr": 1e-6, "tf": 1e-6, "pw": 0.0005, "per": 0.001 } },
+    { "kind": "L", "name": "L1", "nodes": ["N_1", "N_2"], "inductance": 0.01, "ic": 0 },
+    { "kind": "R", "name": "R1", "nodes": ["N_2", "0"], "resistance": 1000 },
+    { "kind": "Q", "name": "Q1", "nodes": ["N_3", "N_2", "0"], "model": "Q_NPN_GENERIC" },
+    { "kind": "R", "name": "R2", "nodes": ["N_1", "N_3"], "resistance": 4700 },
+    { "kind": "C", "name": "C1", "nodes": ["N_3", "0"], "capacitance": 1e-9 }
+  ],
+  "models": [
+    { "name": "Q_NPN_GENERIC", "type": "NPN", "params": { "VAF": 100, "IS": 1e-14, "BF": 200 } }
+  ],
+  "analysis": { "type": "tran", "tstep": 1e-5, "tstop": 0.002 },
+  "saves": [
+    { "device": "Q1", "quantity": "ic" },
+    { "device": "Q1", "quantity": "ib" },
+    { "device": "L1", "quantity": "i" }
+  ]
+}

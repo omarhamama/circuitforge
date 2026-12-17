@@ -1,0 +1,17 @@
+{
+  "irVersion": 1,
+  "title": "LED sweep",
+  "elements": [
+    { "kind": "V", "name": "V1", "nodes": ["N_A", "0"], "dc": 0 },
+    { "kind": "R", "name": "R1", "nodes": ["N_A", "N_D1_1"], "resistance": 220 },
+    { "kind": "D", "name": "D1", "nodes": ["N_D1_1", "0"], "model": "D_LED_RED" }
+  ],
+  "models": [
+    { "name": "D_LED_RED", "type": "D", "params": { "RS": 2, "N": 2, "IS": 2.2e-18 } }
+  ],
+  "analysis": { "type": "dc", "source": "V1", "start": 0, "stop": 5, "step": 0.05 },
+  "saves": [
+    { "device": "R1", "quantity": "i" },
+    { "device": "D1", "quantity": "id" }
+  ]
+}

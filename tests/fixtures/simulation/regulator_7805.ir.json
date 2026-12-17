@@ -1,0 +1,33 @@
+{
+  "irVersion": 1,
+  "title": "Regulator 7805",
+  "elements": [
+    {"kind": "V", "name": "V_U1_IN", "nodes": ["N_U1_1", "X_U1_in"], "dc": 0},
+    {"kind": "V", "name": "V_U1_GND", "nodes": ["0", "X_U1_gnd"], "dc": 0},
+    {"kind": "V", "name": "V_U1_OUT", "nodes": ["N_R1_1", "X_U1_out"], "dc": 0},
+    {"kind": "V", "name": "V_U1_REF", "nodes": ["X_U1_ref", "X_U1_gnd"], "dc": 1.25},
+    {"kind": "R", "name": "R_U1_FB1", "nodes": ["X_U1_out", "X_U1_fb"], "resistance": 3750},
+    {"kind": "R", "name": "R_U1_FB2", "nodes": ["X_U1_fb", "X_U1_gnd"], "resistance": 1250},
+    {"kind": "E", "name": "E_U1_EA", "nodes": ["X_U1_ea", "X_U1_gnd", "X_U1_fb", "X_U1_ref"], "gain": 2000},
+    {"kind": "R", "name": "R_U1_EA", "nodes": ["X_U1_ea", "X_U1_bs"], "resistance": 10000},
+    {"kind": "Q", "name": "Q_U1_SH", "nodes": ["X_U1_b2", "X_U1_bs", "X_U1_gnd"], "model": "Q_REG_NPN"},
+    {"kind": "V", "name": "V_U1_B4", "nodes": ["X_U1_in", "X_U1_b4"], "dc": 1},
+    {"kind": "R", "name": "R_U1_E4", "nodes": ["X_U1_in", "X_U1_e4"], "resistance": 75},
+    {"kind": "Q", "name": "Q_U1_DRV", "nodes": ["X_U1_b2", "X_U1_b4", "X_U1_e4"], "model": "Q_REG_PNP"},
+    {"kind": "Q", "name": "Q_U1_D2", "nodes": ["X_U1_in", "X_U1_b2", "X_U1_b1"], "model": "Q_REG_NPN"},
+    {"kind": "Q", "name": "Q_U1_D1", "nodes": ["X_U1_in", "X_U1_b1", "X_U1_e1"], "model": "Q_REG_PWR"},
+    {"kind": "R", "name": "R_U1_SC", "nodes": ["X_U1_e1", "X_U1_out"], "resistance": 0.3},
+    {"kind": "Q", "name": "Q_U1_LIM", "nodes": ["X_U1_b2", "X_U1_e1", "X_U1_out"], "model": "Q_REG_NPN"},
+    {"kind": "V", "name": "V1", "nodes": ["N_U1_1", "0"], "dc": 8},
+    {"kind": "R", "name": "R1", "nodes": ["N_R1_1", "0"], "resistance": 50}
+  ],
+  "models": [
+    {"name": "Q_REG_NPN", "type": "NPN", "params": {"IS": 1e-14, "BF": 150, "VAF": 100}},
+    {"name": "Q_REG_PNP", "type": "PNP", "params": {"IS": 1e-14, "BF": 100, "VAF": 80}},
+    {"name": "Q_REG_PWR", "type": "NPN", "params": {"IS": 1e-12, "BF": 50, "VAF": 100, "IKF": 3, "RB": 1, "RE": 0.02}}
+  ],
+  "analysis": {"type": "dc", "source": "V1", "start": 0, "stop": 12, "step": 0.25},
+  "saves": [
+    {"device": "R1", "quantity": "i"}
+  ]
+}
