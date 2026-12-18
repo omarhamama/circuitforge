@@ -35,7 +35,10 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with: { version: 0.11.3 }
       - run: uv sync --frozen
+      # GitHub's runners have no Arduino toolchain or build sandbox: the firmware build tests skip
+      # (they run where both are installed, e.g. on macOS with the Arduino IDE).
       - run: uv run pytest -q
+        env: { FIRMWARE_TESTS_ALLOW_NO_TOOLCHAIN: "1" }
 
   e2e:
     name: End-to-end (Playwright)

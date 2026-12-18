@@ -219,7 +219,10 @@ screenshot.
 1. `pnpm db:start && pnpm db:migrate`
 2. Simulation service with the same `SIMULATION_SERVICE_TOKEN` as `apps/web/.env`: `pnpm sim:dev`
    (the firmware tests also need its toolchain: arduino-cli with the arduino:avr core, and avr-gcc —
-   `GET /healthz` reports `"firmware": {"arduino": true, "avr-c": true}` when they are found)
+   `GET /healthz` reports `"firmware": {"arduino": true, "avr-c": true}` when they are found;
+   without it the three firmware e2e tests skip, and the service's firmware build tests skip only
+   with `FIRMWARE_TESTS_ALLOW_NO_TOOLCHAIN=1`, which GitHub CI sets because its runners have
+   neither the toolchain nor a build sandbox)
 3. `pnpm test:e2e` (starts `pnpm dev` if nothing is listening on :3000; set
    `CF_RELAX_RATE_LIMITS=1` in `apps/web/.env` when reusing a running dev server,
    because the suite creates several accounts per run).

@@ -32,11 +32,23 @@ async function replaceCode(page: Page, code: string) {
   await expect.poll(() => editorState<string>(page, `s.doc.firmware[0].files.find((f) => f.name === s.firmware.file)?.content ?? ''`)).toBe(code);
 }
 
+/**
+ * Whether the build service can compile Arduino sketches here. CI runners have
+ * no Arduino toolchain or build sandbox; there these tests skip.
+ */
+async function arduinoBuilds(page: Page): Promise<boolean> {
+  const res = await page.request.get('/api/v1/firmware/toolchains');
+  if (!res.ok()) return false;
+  const toolchains = (await res.json()) as { languages?: { arduino?: { available?: boolean } } };
+  return toolchains.languages?.arduino?.available === true;
+}
+
 const d13 = (page: Page) => editorState<string | null>(page, `s.logic.mcus?.[0]?.pins.find((p) => p.name === 'D13')?.drive ?? null`);
 
 test('Example F: the Blink sketch is compiled, emulated, and lights the LED through ngspice', async ({ page }) => {
   test.setTimeout(150_000);
   await register(page, testCredentials('fw-blink'));
+  test.skip(!(await arduinoBuilds(page)), 'The build service has no Arduino toolchain');
   await createFromTemplate(page, /Example F — ATmega328P blinking LED/);
   await page.getByTestId('workspace-firmware').click();
   await expect(page.getByTestId('firmware-editor')).toContainText('Serial.println("Blink started")');
@@ -90,6 +102,7 @@ test('Example F: the Blink sketch is compiled, emulated, and lights the LED thro
 test('Example G: the traffic-light sketch runs the four streets in turn and the LEDs follow it', async ({ page }) => {
   test.setTimeout(150_000);
   await register(page, testCredentials('fw-traffic'));
+  test.skip(!(await arduinoBuilds(page)), 'The build service has no Arduino toolchain');
   await createFromTemplate(page, /Example G — Four-way traffic lights/);
   await page.getByTestId('workspace-firmware').click();
   await expect(page.getByTestId('firmware-editor')).toContainText('const int NORTH[3] = {2, 3, 4};');
@@ -119,6 +132,7 @@ test('Example G: the traffic-light sketch runs the four streets in turn and the 
 test('compile errors point at the line; edits are saved; serial input reaches the firmware', async ({ page }) => {
   test.setTimeout(150_000);
   await register(page, testCredentials('fw-edit'));
+  test.skip(!(await arduinoBuilds(page)), 'The build service has no Arduino toolchain');
   await createFromTemplate(page, /Example F — ATmega328P blinking LED/);
   await page.getByTestId('workspace-firmware').click();
   await expect(page.getByTestId('firmware-editor')).toContainText('Blink started');
